@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { aiService } from "@/lib/ai";
-import { GenerateTimelineResponse, TimelineSettings } from "@/types";
+import { GenerateTimelineResponse, TimelineSettings, Timeline } from "@/types";
 import { getTimelineTimeSpan } from "@/lib/utils";
 
 export async function POST(
@@ -41,10 +41,13 @@ export async function POST(
     const newEvents = await aiService.continueTimeline(timelineId, settings);
 
     // Update timeline with new events
-    const updatedTimeline = {
-      id: timelineId, // Add the missing id property
-      ...existingTimeline,
+    const updatedTimeline: Timeline = {
+      id: timelineId,
+      title: existingTimeline.title || "Timeline",
+      description: existingTimeline.description || "",
+      startingEvent: existingTimeline.startingEvent,
       events: [...existingTimeline.events, ...newEvents],
+      settings: existingTimeline.settings ?? settings,
       metadata: {
         ...existingTimeline.metadata,
         totalEvents: existingTimeline.events.length + newEvents.length,
@@ -56,8 +59,14 @@ export async function POST(
           newEvents[newEvents.length - 1]?.date ||
           existingTimeline.metadata?.lastEventDate ||
           "",
-        updatedAt: new Date().toISOString(),
+        firstEventDate:
+          existingTimeline.metadata?.firstEventDate ||
+          existingTimeline.events[0]?.date ||
+          new Date().toISOString(),
+        isComplete: existingTimeline.metadata?.isComplete || false,
+        version: existingTimeline.metadata?.version || "1.0.0",
       },
+      createdAt: existingTimeline.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
